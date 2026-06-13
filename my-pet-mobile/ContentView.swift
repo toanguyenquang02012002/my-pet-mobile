@@ -8,14 +8,37 @@
 import SwiftUI
 
 struct ContentView: View {
+    @StateObject private var session = AuthSessionViewModel()
+    @StateObject private var router = AppRouter()
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        ZStack {
+            if session.isAuthenticated {
+                NavigationStack(path: $router.path) {
+                    HomeView()
+                        .navigationDestination(for: AppRoute.self) { route in
+                            switch route {
+                            case .stream:
+                                StreamViewerView()
+                            }
+                        }
+                }
+                .environmentObject(router)
+                .environmentObject(session)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal: .move(edge: .leading).combined(with: .opacity)
+                ))
+            } else {
+                SignInView()
+                    .environmentObject(session)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .leading).combined(with: .opacity),
+                        removal: .move(edge: .trailing).combined(with: .opacity)
+                    ))
+            }
         }
-        .padding()
+        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: session.isAuthenticated)
     }
 }
 
